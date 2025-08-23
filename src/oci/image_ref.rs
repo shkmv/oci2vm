@@ -74,7 +74,7 @@ fn validate_platform(p: &str) -> Result<String> {
     }
     let arch = parts[1];
     match arch {
-        "amd64" | "arm64" => Ok(format!("linux/{}", arch)),
+        "amd64" | "arm64" => Ok(format!("linux/{arch}")),
         _ => bail!("Unsupported architecture '{arch}'. Use amd64 or arm64."),
     }
 }

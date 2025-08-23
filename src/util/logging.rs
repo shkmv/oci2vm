@@ -1,9 +1,8 @@
 use std::env;
 
-pub fn init() {
+pub fn init_with_level(level: &str) {
     if env::var("RUST_LOG").is_err() {
-        // Default to info, CLI flag can override via env later
-        env::set_var("RUST_LOG", "info");
+        env::set_var("RUST_LOG", level);
     }
     let _ = env_logger::builder().format_timestamp(None).try_init();
 }

@@ -3,54 +3,33 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use log::info;
 
-use crate::cli::InitKind;
 use crate::fs::builder::BuilderKind;
 use crate::init::minimal::{write_container_json, write_minimal_init};
 use crate::oci::fetch::fetch;
 use crate::oci::image_ref::ImageRef;
 use crate::unpack::safe_unpack::{self, Limits};
-use crate::microvm;
 
-pub fn run_convert(image: &str, output: &str, size: &str, platform: &str, init: InitKind, docker: bool, preserve_suid: bool, microvm: bool) -> Result<()> {
-    info!("Convert start: {} -> {}", image, output);
+pub fn run_convert(image: &str, output: &str, size: &str) -> Result<()> {
+    info!("Convert start: {image} -> {output}");
 
-    let img_ref = ImageRef::parse(image, platform)?;
+    let img_ref = ImageRef::parse(image, "linux/amd64")?;
     let oci = fetch(&img_ref)?;
 
     let tmp = tempfile::tempdir().context("create temp dir for rootfs")?;
     let root = tmp.path().join("rootfs");
     std::fs::create_dir_all(&root).context("create rootfs")?;
 
-    let mut limits = Limits::default();
-    limits.preserve_suid = preserve_suid;
+    let limits = Limits::default();
     safe_unpack::unpack(&oci, &root, limits)?;
 
-    match init {
-        InitKind::Minimal => {
-            write_minimal_init(&root)?;
-            write_container_json(&root, &oci.config.config)?;
-        }
-        InitKind::None => {}
-    }
+    write_minimal_init(&root)?;
+    write_container_json(&root, &oci.config.config)?;
 
     let size_mb = parse_size_mb(size, &root).context("determine output size")?;
-    let builder = BuilderKind::detect(docker)?;
+    let builder = BuilderKind::detect(false)?;
     let out = PathBuf::from(output);
     if let Some(dir) = out.parent() { std::fs::create_dir_all(dir).ok(); }
     builder.create_ext4(&root, &out, size_mb)?;
-
-    // Generate microVM files if requested
-    if microvm {
-        let output_dir = out.parent().unwrap_or_else(|| Path::new("."));
-        let image_name = out.file_stem()
-            .and_then(|s| s.to_str())
-            .unwrap_or("vm");
-        let image_path = out.file_name()
-            .and_then(|s| s.to_str())
-            .unwrap_or(output);
-        
-        microvm::write_microvm_files(output_dir, image_path, image_name)?;
-    }
 
     info!("Convert complete -> {}", out.display());
     Ok(())
@@ -61,7 +40,7 @@ fn parse_size_mb(s: &str, root: &Path) -> Result<u64> {
         let used = dir_size(root)? as u64;
         let headroom = 256 * 1024 * 1024u64;
         let total = used + headroom;
-        Ok((total + (1024 * 1024 - 1)) / (1024 * 1024))
+        Ok(total.div_ceil(1024 * 1024))
     } else {
         parse_human_size_to_mb(s)
     }

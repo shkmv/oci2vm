@@ -4,7 +4,6 @@ use std::process::Command;
 
 use anyhow::{bail, Context, Result};
 use log::info;
-use sha2::{Digest, Sha256};
 use tar::Archive;
 use tempfile::tempdir;
 
@@ -28,7 +27,7 @@ pub fn fetch(image: &ImageRef) -> Result<OciImage> {
     let status = Command::new("docker")
         .args(["save", "-o"]) 
         .arg(&tar_path)
-        .arg(&image.to_full())
+        .arg(image.to_full())
         .status()
         .context("Failed to execute docker save")?;
     if !status.success() {
@@ -61,7 +60,7 @@ pub fn fetch(image: &ImageRef) -> Result<OciImage> {
 
     let entries: Vec<DockerManifestEntry> = serde_json::from_slice(&manifest_bytes)
         .context("parse manifest.json from docker save")?;
-    let first = entries.get(0).ok_or_else(|| anyhow::anyhow!("empty manifest.json"))?;
+    let first = entries.first().ok_or_else(|| anyhow::anyhow!("empty manifest.json"))?;
     let config_path = first.config.clone();
     let layers = first.layers.clone();
 
@@ -101,10 +100,7 @@ pub fn fetch(image: &ImageRef) -> Result<OciImage> {
     let mut out_layers: Vec<Layer> = Vec::with_capacity(layers.len());
     for lp in layers.iter() {
         if let Some((_, bytes)) = layer_map.iter().find(|(p, _)| p == lp) {
-            let mut hasher = Sha256::new();
-            hasher.update(&bytes);
-            let digest = hex::encode(hasher.finalize());
-            out_layers.push(Layer { path_in_tar: lp.clone(), bytes: bytes.clone(), digest_sha256: digest });
+            out_layers.push(Layer { path_in_tar: lp.clone(), bytes: bytes.clone() });
         } else {
             bail!("Layer '{}' listed in manifest missing from tar", lp);
         }

@@ -10,7 +10,6 @@ pub struct OciImage {
 pub struct Layer {
     pub path_in_tar: String,
     pub bytes: Vec<u8>,
-    pub digest_sha256: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

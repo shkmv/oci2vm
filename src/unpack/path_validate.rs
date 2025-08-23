@@ -14,7 +14,7 @@ pub fn safe_target(entry_path: &Path, root: &Path) -> Result<PathBuf> {
             Component::CurDir => {}
             Component::ParentDir => bail!("path traversal outside root: {}", entry_path.display()),
             Component::Normal(x) => {
-                if x == "" { bail!("empty path component"); }
+                if x.is_empty() { bail!("empty path component"); }
                 out.push(x)
             }
         }

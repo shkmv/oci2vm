@@ -30,14 +30,14 @@ impl ContainerBuilder {
         if host_in.is_empty() || host_out.is_empty() {
             bail!("resolved mount paths are empty; check input and output paths");
         }
-        let vol_in = format!("{}:/in:ro", host_in);
-        let vol_out = format!("{}:/out", host_out);
+        let vol_in = format!("{host_in}:/in:ro");
+        let vol_out = format!("{host_out}:/out");
 
         let status = Command::new("docker")
             .arg("run").arg("--rm").arg("--privileged")
             .arg("-v").arg(vol_in)
             .arg("-v").arg(vol_out)
-            .args(["capsulevm/oci2vm-builder:latest", "create-ext4", "/in", &format!("/out/{}", out_name), &size_mb.to_string()])
+            .args(["capsulevm/oci2vm-builder:latest", "create-ext4", "/in", &format!("/out/{out_name}"), &size_mb.to_string()])
             .status()
             .context("failed to run docker builder image")?;
         if !status.success() { bail!("docker builder image failed"); }
