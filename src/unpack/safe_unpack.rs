@@ -4,6 +4,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use anyhow::{bail, Context, Result};
+use flate2::read::GzDecoder;
 use log::info;
 use tar::{Archive, EntryType};
 
@@ -34,8 +35,18 @@ pub fn unpack(image: &OciImage, root: &Path, limits: Limits) -> Result<()> {
 
     for (idx, layer) in image.layers.iter().enumerate() {
         info!("Applying layer {} ({})", idx + 1, layer.path_in_tar);
-        let cursor = Cursor::new(&layer.bytes);
-        let mut ar = Archive::new(cursor);
+
+        // Check if layer data is gzip-compressed (magic bytes: 0x1f, 0x8b)
+        let is_gzipped = layer.bytes.len() >= 2 && layer.bytes[0] == 0x1f && layer.bytes[1] == 0x8b;
+
+        let mut ar = if is_gzipped {
+            let cursor = Cursor::new(&layer.bytes);
+            let decoder = GzDecoder::new(cursor);
+            Archive::new(Box::new(decoder) as Box<dyn std::io::Read>)
+        } else {
+            let cursor = Cursor::new(&layer.bytes);
+            Archive::new(Box::new(cursor) as Box<dyn std::io::Read>)
+        };
         ar.set_overwrite(true);
         ar.set_preserve_mtime(true);
 
@@ -100,7 +111,7 @@ pub fn unpack(image: &OciImage, root: &Path, limits: Limits) -> Result<()> {
                         let meta = fs::metadata(&target).ok();
                         if let Some(m) = meta {
                             let mut perm = m.permissions();
-                            let mode = perm.mode() & !(libc::S_ISUID | libc::S_ISGID);
+                            let mode = perm.mode() & !(libc::S_ISUID as u32 | libc::S_ISGID as u32);
                             perm.set_mode(mode);
                             let _ = fs::set_permissions(&target, perm);
                         }
