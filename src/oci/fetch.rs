@@ -25,7 +25,7 @@ pub fn fetch(image: &ImageRef) -> Result<OciImage> {
     let tmp = tempdir().context("create temp dir for docker save")?;
     let tar_path = tmp.path().join("image.tar");
     let status = Command::new("docker")
-        .args(["save", "-o"]) 
+        .args(["save", "-o"])
         .arg(&tar_path)
         .arg(image.to_full())
         .status()
@@ -48,7 +48,9 @@ pub fn fetch(image: &ImageRef) -> Result<OciImage> {
             .and_then(|p| p.into_owned().to_str().map(|s| s.to_string()));
         if let Some(p) = path {
             if p == "manifest.json" {
-                entry.read_to_end(&mut manifest_bytes).context("read manifest.json")?;
+                entry
+                    .read_to_end(&mut manifest_bytes)
+                    .context("read manifest.json")?;
                 break;
             }
         }
@@ -58,9 +60,11 @@ pub fn fetch(image: &ImageRef) -> Result<OciImage> {
         bail!("manifest.json not found in docker save output");
     }
 
-    let entries: Vec<DockerManifestEntry> = serde_json::from_slice(&manifest_bytes)
-        .context("parse manifest.json from docker save")?;
-    let first = entries.first().ok_or_else(|| anyhow::anyhow!("empty manifest.json"))?;
+    let entries: Vec<DockerManifestEntry> =
+        serde_json::from_slice(&manifest_bytes).context("parse manifest.json from docker save")?;
+    let first = entries
+        .first()
+        .ok_or_else(|| anyhow::anyhow!("empty manifest.json"))?;
     let config_path = first.config.clone();
     let layers = first.layers.clone();
 
@@ -71,7 +75,10 @@ pub fn fetch(image: &ImageRef) -> Result<OciImage> {
     let mut config_bytes = Vec::new();
     let mut layer_map: Vec<(String, Vec<u8>)> = Vec::with_capacity(layers.len());
 
-    for entry in archive.entries().context("iterate tar entries for payload")? {
+    for entry in archive
+        .entries()
+        .context("iterate tar entries for payload")?
+    {
         let mut entry = entry.context("read tar entry")?;
         let path = entry
             .path()
@@ -79,10 +86,14 @@ pub fn fetch(image: &ImageRef) -> Result<OciImage> {
             .and_then(|p| p.into_owned().to_str().map(|s| s.to_string()));
         if let Some(p) = path {
             if p == config_path {
-                entry.read_to_end(&mut config_bytes).context("read config json")?;
+                entry
+                    .read_to_end(&mut config_bytes)
+                    .context("read config json")?;
             } else if layers.iter().any(|l| l == &p) {
                 let mut buf = Vec::new();
-                entry.read_to_end(&mut buf).with_context(|| format!("read layer {p}"))?;
+                entry
+                    .read_to_end(&mut buf)
+                    .with_context(|| format!("read layer {p}"))?;
                 layer_map.push((p, buf));
             }
         }
@@ -93,18 +104,24 @@ pub fn fetch(image: &ImageRef) -> Result<OciImage> {
     }
 
     // Deserialize ImageConfig
-    let config: ImageConfig = serde_json::from_slice(&config_bytes)
-        .context("parse docker image config JSON")?;
+    let config: ImageConfig =
+        serde_json::from_slice(&config_bytes).context("parse docker image config JSON")?;
 
     // Order layers as in manifest
     let mut out_layers: Vec<Layer> = Vec::with_capacity(layers.len());
     for lp in layers.iter() {
         if let Some((_, bytes)) = layer_map.iter().find(|(p, _)| p == lp) {
-            out_layers.push(Layer { path_in_tar: lp.clone(), bytes: bytes.clone() });
+            out_layers.push(Layer {
+                path_in_tar: lp.clone(),
+                bytes: bytes.clone(),
+            });
         } else {
             bail!("Layer '{}' listed in manifest missing from tar", lp);
         }
     }
 
-    Ok(OciImage { config, layers: out_layers })
+    Ok(OciImage {
+        config,
+        layers: out_layers,
+    })
 }

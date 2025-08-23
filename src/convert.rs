@@ -28,7 +28,9 @@ pub fn run_convert(image: &str, output: &str, size: &str) -> Result<()> {
     let size_mb = parse_size_mb(size, &root).context("determine output size")?;
     let builder = BuilderKind::detect(false)?;
     let out = PathBuf::from(output);
-    if let Some(dir) = out.parent() { std::fs::create_dir_all(dir).ok(); }
+    if let Some(dir) = out.parent() {
+        std::fs::create_dir_all(dir).ok();
+    }
     builder.create_ext4(&root, &out, size_mb)?;
 
     info!("Convert complete -> {}", out.display());
@@ -59,8 +61,12 @@ fn dir_size(path: &Path) -> Result<u64> {
 
 fn parse_human_size_to_mb(s: &str) -> Result<u64> {
     let s = s.trim().to_ascii_lowercase();
-    if let Some(num) = s.strip_suffix('g') { return Ok(num.parse::<u64>()? * 1024); }
-    if let Some(num) = s.strip_suffix('m') { return Ok(num.parse::<u64>()?); }
+    if let Some(num) = s.strip_suffix('g') {
+        return Ok(num.parse::<u64>()? * 1024);
+    }
+    if let Some(num) = s.strip_suffix('m') {
+        return Ok(num.parse::<u64>()?);
+    }
     // plain MB number
     Ok(s.parse::<u64>()?)
 }

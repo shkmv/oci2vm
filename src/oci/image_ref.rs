@@ -25,7 +25,11 @@ impl ImageRef {
         let parts: Vec<&str> = ref_part.split('/').collect();
         let (registry, namespace, name) = match parts.as_slice() {
             // short name
-            [name] => ("docker.io".to_string(), "library".to_string(), (*name).to_string()),
+            [name] => (
+                "docker.io".to_string(),
+                "library".to_string(),
+                (*name).to_string(),
+            ),
             // registry + name (rare) -> treat as registry + library/name
             [reg, name] if looks_like_registry(reg) => (
                 (*reg).to_string(),
@@ -43,11 +47,20 @@ impl ImageRef {
             _ => bail!("Invalid image reference: {input}"),
         };
 
-        Ok(Self { registry, namespace, name, tag, platform })
+        Ok(Self {
+            registry,
+            namespace,
+            name,
+            tag,
+            platform,
+        })
     }
 
     pub fn to_full(&self) -> String {
-        format!("{}/{}/{}:{}", self.registry, self.namespace, self.name, self.tag)
+        format!(
+            "{}/{}/{}:{}",
+            self.registry, self.namespace, self.name, self.tag
+        )
     }
 }
 
@@ -59,7 +72,9 @@ fn split_tag(input: &str) -> Result<(&str, String)> {
     if let Some(idx) = input.rfind(':') {
         let (left, right) = input.split_at(idx);
         let tag = &right[1..];
-        if tag.is_empty() { bail!("Empty tag in reference: {input}"); }
+        if tag.is_empty() {
+            bail!("Empty tag in reference: {input}");
+        }
         Ok((left, tag.to_string()))
     } else {
         Ok((input, "latest".to_string()))

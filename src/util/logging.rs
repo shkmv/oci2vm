@@ -6,4 +6,3 @@ pub fn init_with_level(level: &str) {
     }
     let _ = env_logger::builder().format_timestamp(None).try_init();
 }
-

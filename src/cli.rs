@@ -4,7 +4,7 @@ use clap::{ArgAction, Parser, Subcommand};
 use crate::convert;
 
 #[derive(Parser, Debug)]
-#[command(name = "oci2vm", version, about = "Convert OCI images to VM disks")] 
+#[command(name = "oci2vm", version, about = "Convert OCI images to VM disks")]
 pub struct Cli {
     /// Increase verbosity (-v, -vv)
     #[arg(short, long, action = ArgAction::Count)]
@@ -33,9 +33,10 @@ enum Commands {
     },
 }
 
-
 impl Cli {
-    pub fn parse() -> Self { <Self as Parser>::parse() }
+    pub fn parse() -> Self {
+        <Self as Parser>::parse()
+    }
 
     pub fn run(self) -> Result<()> {
         // Set up logging based on verbosity flags
@@ -44,17 +45,18 @@ impl Cli {
         } else {
             match self.verbose {
                 0 => "info",
-                1 => "debug", 
+                1 => "debug",
                 _ => "trace",
             }
         };
         crate::util::logging::init_with_level(log_level);
 
         match self.command {
-            Commands::Convert { image, output, size } => {
-                convert::run_convert(&image, &output, &size)
-            }
+            Commands::Convert {
+                image,
+                output,
+                size,
+            } => convert::run_convert(&image, &output, &size),
         }
     }
 }
-

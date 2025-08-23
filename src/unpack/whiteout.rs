@@ -23,7 +23,9 @@ pub fn process_whiteout(path: &Path, root: &Path) -> Result<()> {
             let entry = entry?;
             let p = entry.path();
             if let Some(name) = p.file_name().and_then(|s| s.to_str()) {
-                if name.starts_with(".wh.") { continue; }
+                if name.starts_with(".wh.") {
+                    continue;
+                }
             }
             // Remove files and directories inside dir
             if p.is_dir() {
@@ -52,8 +54,8 @@ pub fn process_whiteout(path: &Path, root: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tempfile::tempdir;
     use std::fs;
+    use tempfile::tempdir;
 
     #[test]
     fn whiteout_detect() {

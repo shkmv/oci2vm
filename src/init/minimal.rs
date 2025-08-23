@@ -7,7 +7,9 @@ use crate::oci::manifest::ContainerConfig;
 pub fn write_minimal_init(root: &Path) -> Result<()> {
     let sbin = root.join("sbin");
     let init_path = sbin.join("init");
-    if !sbin.exists() { fs::create_dir_all(&sbin).context("create /sbin")?; }
+    if !sbin.exists() {
+        fs::create_dir_all(&sbin).context("create /sbin")?;
+    }
     // Remove existing init (busybox init doesn't work well for containers)
     if fs::symlink_metadata(&init_path).is_ok() {
         fs::remove_file(&init_path).context("remove existing init")?;
@@ -32,7 +34,11 @@ pub fn write_container_json(root: &Path, cfg: &ContainerConfig) -> Result<()> {
         "env": cfg.env.clone().unwrap_or_default(),
         "workdir": cfg.working_dir.clone().unwrap_or_default(),
     });
-    fs::write(root.join(".container.json"), serde_json::to_vec_pretty(&data)?).context("write /.container.json")?;
+    fs::write(
+        root.join(".container.json"),
+        serde_json::to_vec_pretty(&data)?,
+    )
+    .context("write /.container.json")?;
     Ok(())
 }
 
